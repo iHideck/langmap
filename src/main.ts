@@ -15,8 +15,11 @@ import {
   type Language,
   type LanguageData,
 } from "./data";
+import { h } from "./dom";
 import { countriesFromTopology, regionsFromGeoJson, type Atlas } from "./geo";
 import { AREAS, AREA_ORDER, FAMILIES, LEVELS, SCRIPTS, SCRIPT_GLYPHS, label, t, type Locale } from "./labels";
+import { parseLettersHash, type LetterData } from "./letters";
+import { renderLetters } from "./lettersPage";
 import { detailMap, drawMini, palette, worldMap } from "./map";
 
 const BASE = import.meta.env.BASE_URL;
@@ -26,26 +29,13 @@ interface State {
   data: LanguageData;
   byCode: Map<string, Language>;
   byCountry: Map<string, Language[]>;
+  letters: LetterData | null;
   atlas: Atlas;
   detailAtlas: Atlas | null;
   filter: Filter;
 }
 
 // ---- 小さな道具 ----
-
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  attrs: Record<string, string> = {},
-  ...children: (Node | string | null | undefined | false)[]
-): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") node.className = v;
-    else node.setAttribute(k, v);
-  }
-  for (const child of children) if (child) node.append(child);
-  return node;
-}
 
 function storage(key: string, value?: string): string | null {
   try {
@@ -276,6 +266,12 @@ function renderHome(state: State, root: HTMLElement) {
     { class: "scripts" },
     h("div", { class: "scripts-head" }, h("h2", {}, t(locale, "scriptsTitle")), h("span", {}, t(locale, "scriptsHint"))),
     tiles,
+    h(
+      "a",
+      { class: "letters-link", href: "#/letters" },
+      h("span", { class: "letters-link-glyphs", "aria-hidden": "true" }, ...["ă", "ñ", "ø", "ž", "ї", "ң"].map((c) => h("span", {}, c))),
+      h("span", { class: "letters-link-text" }, h("strong", {}, t(locale, "lettersTitle")), h("span", {}, t(locale, "lettersLead"))),
+    ),
   );
 
   // 絞り込み
@@ -560,13 +556,29 @@ function render(state: State) {
   miniObserver?.disconnect();
   renderChrome(state);
   const root = document.querySelector<HTMLElement>("#app")!;
-  const language = currentLanguage(state);
-  if (language) {
+  const letters = parseLettersHash(location.hash);
+  const language = letters ? undefined : currentLanguage(state);
+  if (letters) {
+    document.title = `${t(state.locale, "lettersTitle")} — langmap`;
+    if (state.letters) renderLetters(root, { locale: state.locale, languages: state.data.languages, letters: state.letters }, letters);
+    else void loadLetters(state);
+  } else if (language) {
     renderDetail(state, root, language);
     if (!state.detailAtlas) void loadDetail(state);
   } else {
     document.title = "langmap";
     renderHome(state, root);
+  }
+}
+
+async function loadLetters(state: State) {
+  document.querySelector("#app")!.replaceChildren(h("p", { class: "loading" }, "…"));
+  try {
+    state.letters = await json<LetterData>("data/letters.json");
+    render(state);
+  } catch (error) {
+    document.querySelector("#app")!.replaceChildren(h("p", { class: "empty" }, t(state.locale, "loadFailed")));
+    console.error(error);
   }
 }
 
@@ -578,7 +590,7 @@ let regionsCache: FeatureCollection<Geometry, { code: string }> | null = null;
 function loadDetail(state: State): Promise<void> {
   detailLoading ??= loadAtlas("50m", regionsCache!).then((atlas) => {
     state.detailAtlas = atlas;
-    if (currentLanguage(state)) render(state);
+    if (!parseLettersHash(location.hash) && currentLanguage(state)) render(state);
   });
   return detailLoading;
 }
@@ -605,17 +617,19 @@ async function main() {
     data,
     byCode: new Map(data.languages.map((l) => [l.code, l])),
     byCountry: indexByCountry(data.languages),
+    letters: null,
     atlas,
     detailAtlas: null,
     filter: { ...EMPTY_FILTER },
   };
   // 一覧から言語のページへ行って戻ったときは、一覧のもとの位置に戻す
-  let onDetail = Boolean(currentLanguage(state));
+  const awayFromHome = () => Boolean(parseLettersHash(location.hash) ?? currentLanguage(state));
+  let onDetail = awayFromHome();
   window.addEventListener("hashchange", () => {
     if (!onDetail) homeScroll = window.scrollY;
     render(state);
     const wasDetail = onDetail;
-    onDetail = Boolean(currentLanguage(state));
+    onDetail = awayFromHome();
     if (onDetail) window.scrollTo(0, 0);
     else if (wasDetail) window.scrollTo(0, homeScroll);
   });
