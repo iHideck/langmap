@@ -14,6 +14,7 @@ https://ihideck.github.io/langmap/
 - 言語のページで、話されている国・地域を大きな地図で示し、地域・文字・語族・見分け方のコツ・本文の例・同じ国や同じ語族の言語を出す
 - 国の一部だけで話される言語（バスク語・広東語・インドの各州の言語など）は、その地域だけを塗る。小さくて見えない所（香港・マルタなど）には、丸い印を付ける
 - 地図に国名を載せる。字が国に収まり、ほかの国名と重ならないものだけを出し、拡大するほど小さな国の名前も出る
+- 文字と言語の対応表で、ラテン文字とキリル文字の字（a, ă, â …）を横に、202 言語を縦に並べる。字を押すと、その字を使う言語だけに絞り込む
 - 日本語と英語、ライトとダークに対応する
 
 ## データ
@@ -22,6 +23,7 @@ https://ihideck.github.io/langmap/
 | --- | --- | --- |
 | 言語（名前・地域・文字・語族・コツ・塗る国と地域のコード） | `public/data/languages.json` | languessr の `question-bank/languages.json` |
 | 本文の例 | `public/data/languages.json` の `examples` | languessr の言語ガイド（Wikipedia の記事から抜粋。CC BY-SA 4.0） |
+| 言語が使う字 | `public/data/letters.json` | [Unicode CLDR](https://cldr.unicode.org/) の exemplarCharacters。足りない言語と字は `alphabets.json` で補う |
 | 国の一部の地域の形 | `public/data/regions.geojson` | languessr の `app/assets/maps/speaker_map.json`（Natural Earth の州・省境から作ったもの） |
 | 国境 | `public/geojson/`（コミットしない） | [iHideck/geojson](https://github.com/iHideck/geojson) の `world/countries`（Natural Earth の日本の視点の版） |
 
@@ -39,15 +41,18 @@ https://ihideck.github.io/langmap/
 | `make dev` | 手元でサイトを開く（http://localhost:5173/） |
 | `make check` | 型・単体テスト・ビルドを検査する（CI と同じ） |
 | `make data LANGUESSR=../languessr` | languessr の作業フォルダから、言語データと地域の形を書き出し直す |
+| `make letters` | `alphabets.json` と CLDR から、言語が使う字を作り直す |
 | `make boundaries` | 国境を取り直す。iHideck/geojson の版を上げたら `npm run boundaries -- --update` で sha256 を書き直す |
 
-- languessr で言語や地域のコードを直したら、`make data` で書き出し直してコミットする
+- languessr で言語や地域のコードを直したら、`make data` で書き出し直してコミットする。ラテン文字かキリル文字の言語が増えたら、`make letters` も流す
 - main に push すると、GitHub Actions がビルドして GitHub Pages に公開する
 
 ## ライセンス
 
 - コード: [MIT](LICENSE)
 - 本文の例: Wikipedia の各記事の著者（CC BY-SA 4.0）。各例に元の記事へのリンクがある
+- 言語が使う字: Unicode CLDR（[Unicode License v3](https://www.unicode.org/license.txt)）をもとに作成
+- 対応表の字のフォント: Noto Sans（[SIL OFL 1.1](public/fonts/OFL.txt)）。表の字だけを `scripts/subset-letter-font.sh` で取り出したもの
 - 境界: Made with Natural Earth（パブリックドメイン）。iHideck/geojson の [DATA_LICENSE.md](https://github.com/iHideck/geojson/blob/main/DATA_LICENSE.md) も参照
 
 ## English
@@ -56,6 +61,7 @@ langmap shows 274 languages from languessr on maps of where they are spoken.
 
 - World map shaded by the number of languages per country; tap a country to list its languages.
 - Cards grouped by area, each with a small map. Filter by name, area, family and script.
+- A letter table for the 202 languages written in Latin or Cyrillic (data: Unicode CLDR plus `alphabets.json`); tap a letter to keep the languages that use it.
 - Each language page has a large map, region, script, family, recognition tips, sample text from Wikipedia (CC BY-SA 4.0) and related languages.
 - Maps show country names that fit inside the country without overlapping; zooming in reveals smaller countries.
 - Languages spoken in only part of a country (Basque, Cantonese, Indian state languages…) shade just that region. Tiny places get a ring marker.
