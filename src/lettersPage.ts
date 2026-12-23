@@ -2,6 +2,7 @@
 import { name, type Language } from "./data";
 import { h } from "./dom";
 import { AREA_ORDER, FAMILIES, SCRIPTS, SCRIPT_GLYPHS, label, t, type Locale } from "./labels";
+import { letterName } from "./letterNames";
 import { LETTER_SCRIPTS, baseLetter, letterTable, lettersHash, toggleLetter, type LetterData, type LettersView } from "./letters";
 
 interface Context {
@@ -57,7 +58,14 @@ export function renderLetters(root: HTMLElement, context: Context, view: Letters
   );
 
   const chips = view.selected.map((letter) => {
-    const b = h("button", { class: "letter-chip", type: "button", "aria-label": t(locale, "lettersRemove", { letter }) }, letter, h("span", { "aria-hidden": "true" }, "×"));
+    const mark = letterName(letter, locale);
+    const b = h(
+      "button",
+      { class: "letter-chip", type: "button", "aria-label": t(locale, "lettersRemove", { letter: mark ? `${letter} ${mark}` : letter }) },
+      letter,
+      mark && h("span", { class: "letter-name" }, mark),
+      h("span", { "aria-hidden": "true" }, "×"),
+    );
     b.addEventListener("click", () => toggle(letter));
     return b;
   });
@@ -80,7 +88,8 @@ export function renderLetters(root: HTMLElement, context: Context, view: Letters
     {},
     h("th", { class: "corner", scope: "col" }, t(locale, "lettersColumn")),
     ...table.columns.map(({ letter, count }, i) => {
-      const title = `${letter} — ${t(locale, "count", { n: count })}`;
+      const mark = letterName(letter, locale);
+      const title = `${letter}${mark ? ` ${mark}` : ""} — ${t(locale, "count", { n: count })}`;
       const b = h(
         "button",
         { type: "button", "data-letter": letter, "aria-pressed": String(view.selected.includes(letter)), "aria-label": title, title },
