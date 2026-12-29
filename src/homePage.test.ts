@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_FILTER, indexByCountry, type LanguageData } from "./data";
 import { renderHome } from "./homePage";
 import type { State } from "./state";
@@ -36,6 +36,33 @@ beforeEach(() => {
   const root = document.querySelector<HTMLElement>("#app")!;
   const render = () => renderHome(state, root, render);
   render();
+});
+
+describe("検索したときの送りの位置", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  /** happy-dom は配置を計算しないので、検索欄の下端と件数の行の上端を決めて打つ */
+  function scrollsWhenTyping(position: string, controlsBottom: number, statusTop: number) {
+    const controls = document.querySelector<HTMLElement>(".controls")!;
+    controls.style.position = position;
+    vi.spyOn(controls, "getBoundingClientRect").mockReturnValue({ bottom: controlsBottom } as DOMRect);
+    vi.spyOn(document.querySelector(".status")!, "getBoundingClientRect").mockReturnValue({ top: statusTop } as DOMRect);
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {});
+    type("german");
+    return scrollBy.mock.calls.map(([options]) => options);
+  }
+
+  it("件数の行が検索欄の下に隠れていたら、検索欄のすぐ下まで戻す", () => {
+    expect(scrollsWhenTyping("sticky", 218, -3393)).toEqual([{ top: -3611, behavior: "instant" }]);
+  });
+
+  it("もう見えているときは動かさない", () => {
+    expect(scrollsWhenTyping("sticky", 218, 222)).toEqual([]);
+  });
+
+  it("検索欄が画面の上に付かない幅では動かさない", () => {
+    expect(scrollsWhenTyping("static", -100, -200)).toEqual([]);
+  });
 });
 
 describe("検索欄", () => {

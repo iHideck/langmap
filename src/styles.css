@@ -505,6 +505,11 @@ a.chip:hover {
   margin: 4px 0 0;
 }
 
+/* 結果が減ってページが短くなると、ブラウザが送りの位置を詰めて検索欄が動く。0 件でも画面 1 つぶんの高さを残す */
+.list {
+  min-height: 100vh;
+}
+
 .surprise {
   display: inline-flex;
   align-items: center;
