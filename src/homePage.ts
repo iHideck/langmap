@@ -279,10 +279,12 @@ export function renderHome(state: State, root: HTMLElement, rerender: () => void
   });
   // 検索欄を作り直すと日本語の変換が切れるので、検索欄には触らず、結果だけを差し替える。
   // 変換中のひらがなでは言語名に当たらないので、確定まで待つ。確定のときの input は、Chrome では compositionend の前、
-  // Safari では後に来るので、両方で絞り込む。input の isComposing は古い Safari に無いので、自分で覚える
+  // Safari では後に来るので、両方で絞り込む。input の isComposing は古い Safari に無いので、自分で覚える。
+  // Android のキーボードは英字も変換中として送るので、半角の英数字と記号だけ（空も含む）なら、変換中でも絞り込む
   let composing = false;
   const applyQuery = () => {
-    if (composing || search.value === state.filter.query) return;
+    if (composing && !/^[ -~]*$/.test(search.value)) return;
+    if (search.value === state.filter.query) return;
     state.filter = { ...state.filter, query: search.value };
     showResults();
     revealUnderControls();
