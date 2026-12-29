@@ -113,6 +113,14 @@ export function renderHome(state: State, root: HTMLElement, rerender: () => void
     }
   };
 
+  // 件数の行が、画面の上に付いた検索欄の下に隠れていたら、検索欄のすぐ下まで戻す。打つたびに動いて見えないよう、すぐに送る。
+  // 狭い画面では検索欄が画面の上に付かず、送ると検索欄が画面の外に出るので、動かさない
+  const revealUnderControls = () => {
+    if (getComputedStyle(controls).position !== "sticky") return;
+    const hidden = controls.getBoundingClientRect().bottom - status.getBoundingClientRect().top;
+    if (hidden > 0) window.scrollBy({ top: -hidden, behavior: "instant" });
+  };
+
   const families = [...new Set(data.languages.map((l) => l.family))]
     .map((f): [string, string] => [f, label(FAMILIES, f, locale)])
     .sort((a, b) => a[1].localeCompare(b[1], locale));
@@ -277,6 +285,7 @@ export function renderHome(state: State, root: HTMLElement, rerender: () => void
     if (composing || search.value === state.filter.query) return;
     state.filter = { ...state.filter, query: search.value };
     showResults();
+    revealUnderControls();
   };
   search.addEventListener("compositionstart", () => {
     composing = true;
