@@ -94,6 +94,27 @@ describe("検索欄", () => {
     expect(search().value).toBe("ドイツ");
   });
 
+  it("変換中でも、半角の英数字と記号だけなら 1 文字ごとに絞り込み、空にすると戻る（Android のキーボード）", () => {
+    const before = search();
+    composition("compositionstart");
+    const counts = ["g", "ge", "ger", ""].map((text) => {
+      type(text, true);
+      return cards().length;
+    });
+    expect(counts).toEqual([69, 6, 5, data.languages.length]);
+    expect(search()).toBe(before);
+  });
+
+  it("変換中に全角の英字・かな・漢字が入っている間は、半角の英字が混ざっても確定を待つ", () => {
+    composition("compositionstart");
+    for (const text of ["ｎ", "に", "にｈ", "にh", "にほんご", "日本語"]) {
+      type(text, true);
+      expect(cards()).toHaveLength(data.languages.length);
+    }
+    composition("compositionend");
+    expect(cards()).toEqual(["ja"]);
+  });
+
   it("compositionend のあとに最後の input が来ても、最後の文字で絞り込む（Safari の順）", () => {
     composition("compositionstart");
     type("どいつ", true);
